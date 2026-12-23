@@ -1,0 +1,27 @@
+name: media
+on:
+  push:
+    paths: ["tools/links_old.json"]
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pillow==11.3.0 numpy
+      - run: sudo apt-get install -y ffmpeg >/dev/null
+      - run: python tools/build_media.py tools/links_old.json
+      - run: |
+          python -c "import json;print('\n'.join(json.load(open('tools/links_old.json'))))" > /tmp/ids
+          xargs -P4 -I{} sh -c '[ -f lego/{}/{}_360.mp4 ] && python tools/cover.py {} || echo "нет ролика {}"' < /tmp/ids
+      - run: |
+          git config user.name media-bot; git config user.email media-bot@users.noreply.github.com
+          split -l 63 /tmp/ids /tmp/part_
+          for p in /tmp/part_*; do
+            while read a; do git add lego/$a ozon/${a}_*; done < $p
+            git diff --cached --quiet || git commit -qm "Фото, баннеры и ролики старых карточек LEGO"
+            git push -q origin HEAD:${{ github.ref_name }}
+          done
