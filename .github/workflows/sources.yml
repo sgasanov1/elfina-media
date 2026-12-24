@@ -1,0 +1,18 @@
+name: sources
+on:
+  push:
+    paths: ["tools/links_wb6.json"]
+permissions: {contents: read}
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: tools}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pillow==11.3.0
+      - run: python tools/fetch_sources.py tools/links_wb6.json out
+      - uses: actions/upload-artifact@v4
+        with: {name: sources, path: out/, retention-days: 7}
